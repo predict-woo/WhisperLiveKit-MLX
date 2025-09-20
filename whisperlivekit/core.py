@@ -52,7 +52,7 @@ class TranscriptionEngine:
             # simulstreaming params:
             "disable_fast_encoder": False,
             "frame_threshold": 25,
-            "beams": 1,
+            "beams": 5,
             "decoder_type": None,
             "audio_max_len": 20.0,
             "audio_min_len": 0.0,
@@ -102,13 +102,24 @@ class TranscriptionEngine:
             self.vac_model, _ = torch.hub.load(repo_or_dir="snakers4/silero-vad", model="silero_vad")            
         
         if self.args.transcription:
-            if self.args.backend == "simulstreaming": 
-                from whisperlivekit.simul_whisper import SimulStreamingASR
+            if self.args.backend.startswith("simulstreaming"):
+                if self.args.backend == "simulstreaming-mlx":
+                    from whisperlivekit.simul_whisper_mlx import SimulStreamingASR
+                else:
+                    from whisperlivekit.simul_whisper import SimulStreamingASR
+                
                 self.tokenizer = None
                 simulstreaming_kwargs = {}
-                for attr in ['frame_threshold', 'beams', 'decoder_type', 'audio_max_len', 'audio_min_len', 
-                            'cif_ckpt_path', 'never_fire', 'init_prompt', 'static_init_prompt', 
-                            'max_context_tokens', 'model_path', 'warmup_file', 'preload_model_count', 'disable_fast_encoder']:
+                
+                kwargs_list = [
+                    'frame_threshold', 'beams', 'decoder_type', 'audio_max_len', 'audio_min_len', 
+                    'cif_ckpt_path', 'never_fire', 'init_prompt', 'static_init_prompt', 
+                    'max_context_tokens', 'model_path', 'warmup_file', 'preload_model_count'
+                ]
+                if self.args.backend == "simulstreaming":
+                    kwargs_list.append('disable_fast_encoder')
+
+                for attr in kwargs_list:
                     if hasattr(self.args, attr):
                         simulstreaming_kwargs[attr] = getattr(self.args, attr)
         
@@ -124,7 +135,6 @@ class TranscriptionEngine:
                     model_dir=getattr(self.args, 'model_dir', None),
                     **simulstreaming_kwargs
                 )
-
             else:
                 self.asr, self.tokenizer = backend_factory(self.args)
                 warmup_asr(self.asr, self.args.warmup_file) #for simulstreaming, warmup should be done in the online class not here
@@ -155,8 +165,11 @@ class TranscriptionEngine:
 
 
 def online_factory(args, asr, tokenizer, logfile=sys.stderr):
-    if args.backend == "simulstreaming":    
-        from whisperlivekit.simul_whisper import SimulStreamingOnlineProcessor
+    if args.backend.startswith("simulstreaming"):    
+        if args.backend == "simulstreaming-mlx":
+            from whisperlivekit.simul_whisper_mlx import SimulStreamingOnlineProcessor
+        else:
+            from whisperlivekit.simul_whisper import SimulStreamingOnlineProcessor
         online = SimulStreamingOnlineProcessor(
             asr,
             logfile=logfile,

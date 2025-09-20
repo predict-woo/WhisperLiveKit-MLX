@@ -131,7 +131,7 @@ def parse_args():
         "--backend",
         type=str,
         default="simulstreaming",
-        choices=["faster-whisper", "whisper_timestamped", "mlx-whisper", "openai-api", "simulstreaming"],
+        choices=["faster-whisper", "whisper_timestamped", "mlx-whisper", "openai-api", "simulstreaming", "simulstreaming-mlx"],
         help="Load only this backend for Whisper processing.",
     )
     parser.add_argument(
@@ -187,7 +187,7 @@ def parse_args():
         action="store_true",
         default=False,
         dest="disable_fast_encoder",
-        help="Disable Faster Whisper or MLX Whisper backends for encoding (if installed). Slower but helpful when GPU memory is limited",
+        help="Disable Faster Whisper or MLX Whisper backends for encoding (if installed). Slower but helpful when GPU memory is limited. Only for 'simulstreaming' backend.",
     )
     
     simulstreaming_group.add_argument(

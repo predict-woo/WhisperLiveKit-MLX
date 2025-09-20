@@ -22,6 +22,7 @@ from .generation_progress import *
 
 DEC_PAD = 50257
 logger = logging.getLogger(__name__)
+# logger.setLevel(logging.DEBUG)
 
 
 try:
@@ -577,7 +578,8 @@ class PaddedAlignAttWhisper:
             #    # stripping the last token, the eot
                 current_tokens = current_tokens[:, :-1]
                 break
-            
+            print(f"last_attend_frame: {self.last_attend_frame}, most_attended_frame: {most_attended_frame}")
+            print(f"rewind threshold: {self.cfg.rewind_threshold}")
             # for some rare cases where the attention fails
             if not is_last and self.last_attend_frame - most_attended_frame > self.cfg.rewind_threshold:
                 # TODO: check this
