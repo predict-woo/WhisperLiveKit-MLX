@@ -168,20 +168,20 @@ class PaddedAlignAttWhisper:
         logger.info(f"Context text: {self.context.as_text()}")
 #        logger.debug(f"Context tensor: {self.context.as_tensor()}")
         l = sum(t.shape[1] for t in self.tokens) + c
-        logger.debug(f"len {l}, c {c}, max_context_tokens {self.max_context_tokens}")
+#        logger.debug(f"len {l}, c {c}, max_context_tokens {self.max_context_tokens}")
         if self.cfg.static_init_prompt is None:
             after = 0
         else:
             after = len(self.cfg.static_init_prompt)
-
+#        logger.debug(f"len {l}, c {c}, max_context_tokens {self.max_context_tokens}")
         while c > self.max_context_tokens or l > self.max_text_len - 20:
-            if l <= self.max_text_len - 20 and c <= self.max_context_tokens:
-                break
-            self.context.trim_words(after=after)
-            c = len(self.context.as_token_ids()) - len(self.context.prefix_token_ids)
-            l = sum(t.shape[1] for t in self.tokens) + c
+            t = self.context.trim_words(after=after)
+            l -= t
+            c -= t
             logger.debug(f"len {l}, c {c}, max_context_tokens {self.max_context_tokens}")
-
+            if t == 0:
+                break
+#        logger.debug(f"len {l}, c {c}, max_context_tokens {self.max_context_tokens}")
         logger.info(f"Context after trim: {self.context.text} (len: {l})")
 
 
@@ -283,8 +283,12 @@ class PaddedAlignAttWhisper:
         # cleaning cache
         self.dec_attns = []
         if self.decoder_type == "beam":
-            self.inference.reset()
-            self.token_decoder.reset()
+            self.inference.reset() # This sets self.inference.kv_cache = None
+            self.token_decoder.reset() # This sets self.finished_sequences = None
+        
+        # KEY FIX: Explicitly evaluate and clear the MLX cache to free up memory
+        mx.eval()
+        mx.metal.clear_cache()
 
     def lang_id(self, encoder_features):
         """Language detection from encoder features.
@@ -408,7 +412,7 @@ class PaddedAlignAttWhisper:
                     break
 
             logits = logits[:, -1, :]
-            generation_progress_loop.append(("logits_before_suppress", Logits(logits)))
+            # generation_progress_loop.append(("logits_before_suppress", Logits(logits)))
 
             if new_segment:
                 mask = np.full(logits.shape, 0, dtype=np.float32)
@@ -416,7 +420,7 @@ class PaddedAlignAttWhisper:
                 logits += mx.array(mask)
             new_segment = False
             logits = self.suppress_tokens(logits)
-            generation_progress_loop.append(("logits_after_suppress", Logits(logits)))
+            # generation_progress_loop.append(("logits_after_suppress", Logits(logits)))
             
             current_tokens, completed, sum_logprobs = self.token_decoder.update(
                 current_tokens, logits, sum_logprobs

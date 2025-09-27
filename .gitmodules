@@ -1,0 +1,3 @@
+[submodule "silero_vad_onnx_cpp/onnxruntime"]
+	path = silero_vad_onnx_cpp/onnxruntime
+	url = https://github.com/microsoft/onnxruntime.git

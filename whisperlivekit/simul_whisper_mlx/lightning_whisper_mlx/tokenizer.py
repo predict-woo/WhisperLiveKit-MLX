@@ -298,10 +298,12 @@ class Tokenizer:
             current_tokens.append(token)
             decoded = self.decode_with_timestamps(current_tokens)
 
+            # Add a bounds check to prevent IndexError
+            check_index = unicode_offset + (decoded.find(replacement_char) if replacement_char in decoded else 0)
+
             if (
                 replacement_char not in decoded
-                or decoded_full[unicode_offset + decoded.index(replacement_char)]
-                == replacement_char
+                or (check_index < len(decoded_full) and decoded_full[check_index] == replacement_char)
             ):
                 words.append(decoded)
                 word_tokens.append(current_tokens)

@@ -36,6 +36,7 @@ class TranscriptionEngine:
             "target_language": "",
             "backend": "faster-whisper",
             "vac": True,
+            "vad_model_path": "silero_vad_model/silero_vad.onnx",
             "vac_chunk_size": 0.04,
             "log_level": "DEBUG",
             "ssl_certfile": None,
@@ -98,8 +99,8 @@ class TranscriptionEngine:
         self.vac_model = None
         
         if self.args.vac:
-            import torch
-            self.vac_model, _ = torch.hub.load(repo_or_dir="snakers4/silero-vad", model="silero_vad")            
+            import onnxruntime
+            self.vac_model = onnxruntime.InferenceSession(self.args.vad_model_path)            
         
         if self.args.transcription:
             if self.args.backend.startswith("simulstreaming"):
